@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as F
 from transformers import GPT2LMHeadModel
+from collections.abc import Callable
 
 def compute_loss(model : GPT2LMHeadModel, x : torch.Tensor, y : torch.Tensor) -> torch.Tensor:
     """average next-token cross entropy loss over every position.
@@ -39,6 +40,44 @@ def train_step(model : GPT2LMHeadModel, optimizer : torch.optim.Optimizer, x : t
     return loss.item()
 
 
+def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int = 8, block_size : int = 256, steps : int = 500, lr : float = 1e-3, log_every : int = 50) -> tuple[list[float], list[float]]:
+    """fine-tune the model on random chunks of train_data.
 
+    only params with requires_grad=True are updated (just A and B when lora
+    is applied). the initial loss is measured with dropout off; training
+    runs with dropout on, and the model is left in eval mode at the end.
+
+    args:
+        model: gpt2lmheadmodel (with or without lora)
+        train_data: all tokenized training text, (N,)
+        batch_size: sequences per step, B
+        block_size: tokens per sequence, T (max 1024 for gpt-2)
+        steps: number of optimizer updates
+        lr: learning rate
+        log_every: print the averaged loss every this many steps
+    returns:
+        losses: loss at every step (initial loss first), length steps + 1
+        average_losses: initial loss, then the running average at each log
+    """
+    params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=lr)
+    x, y = get_batch(train_data, batch_size, block_size)
+    with torch.no_grad():
+        initial_loss = compute_loss(model, x, y).item()
+    losses = [initial_loss]
+    average_losses = [initial_loss]  # less noisy estimate of loss
+    model.train()  # turns on droupout (use only wen training)
+    for step in range(steps):
+        x, y = get_batch(train_data, batch_size, block_size)
+        loss = train_step(model, optimizer, x, y)
+        losses.append(loss)
+        if step % log_every == 0:
+            history = losses[-25:]
+            l = sum(history) / len(history)
+            average_losses.append(l)
+            print(f'loss averaged over last {len(history)} iterations at step {step} is {l}')
+
+    model.eval()  # turn off dropout after training is done
+    return losses, average_losses
 
     
