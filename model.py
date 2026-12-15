@@ -3,7 +3,7 @@ from transformers import GPT2Tokenizer
 import torch
 import torch.nn.functional as F
 
-def load_model(name : str = "gpt2", device : str = "cpu"):
+def load_model(name : str = "gpt2", device : str = "cpu") -> tuple[GPT2LMHeadModel, GPT2Tokenizer]:
     """
     load a pretrained GPT-2 model and its tokenizer
 

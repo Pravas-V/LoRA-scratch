@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from transformers import GPT2LMHeadModel
 
 class LoRALinear(nn.Module):
     """wrap a frozen gpt-2 conv1d layer and add a trainable low-rank update.
@@ -13,7 +14,7 @@ class LoRALinear(nn.Module):
         r: rank, the width of the bottleneck; A is (in, r), B is (r, out)
         alpha: strength of the update; scale = alpha / r
     """
-    def __init__(self, base, r: int = 8, alpha: int = 16):
+    def __init__(self, base : nn.Module, r: int = 8, alpha: int = 16):
         super().__init__()
         self.base = base
         in_f, out_f = base.weight.shape
@@ -21,12 +22,12 @@ class LoRALinear(nn.Module):
         self.B = nn.Parameter(torch.zeros(r, out_f, device=base.weight.device))
         self.scale = alpha / r
 
-    def forward(self, x):
+    def forward(self, x : torch.Tensor) -> torch.Tensor:
         frozen_path = self.base(x)
         lora_path = x @ self.A @ self.B * self.scale
         return frozen_path + lora_path
 
-def apply_lora(model, r: int = 8, alpha:int = 16):
+def apply_lora(model : GPT2LMHeadModel, r: int = 8, alpha:int = 16):
     """freeze all of gpt-2, then wrap each block's c_attn with LoRALinear.
 
     after this, only the A and B matrices train (12 x 24,576 = 294,912 params).
