@@ -1,7 +1,7 @@
 from transformers import GPT2LMHeadModel
 from transformers import GPT2Tokenizer
 import torch
-import torch.functional as F
+import torch.nn.functional as F
 
 def load_model(name : str = "gpt2", device : str = "cpu"):
     """
