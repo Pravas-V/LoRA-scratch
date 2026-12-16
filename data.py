@@ -22,3 +22,22 @@ def load_data(path : str, tok : GPT2Tokenizer, val_frac : float = 0.1) -> tuple[
 
     return train_data, val_data
 
+
+def get_batch(data : torch.Tensor, batch_size : int, block_size : int) -> tuple[torch.Tensor, torch.Tensor]:
+    """get a random batch of chunks and their next-token targets.
+
+    args:
+        data: token ids, (N,)
+        batch_size: number of chunks per batch, B
+        block_size: tokens per chunk, T
+    returns:
+        x: input chunks, (B, T)
+        y: the same chunks shifted one token ahead, (B, T)
+    """
+
+    ix = torch.randint(len(data) - block_size, (batch_size, ))
+    x = torch.stack([data[i : i + block_size] for i in ix])
+    y = torch.stack([data[i + 1 : i + 1 + block_size] for i in ix])
+    return x, y
+
+
