@@ -85,6 +85,17 @@ def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int =
 
 @torch.no_grad()
 def estimate_loss(model: GPT2LMHeadModel, data: torch.Tensor, batch_size: int = 8, block_size: int = 256, iters: int = 20) -> float:
+    """average loss over several random batches, with dropout off and no grads.
+
+    args:
+        model: gpt2lmheadmodel (with or without lora)
+        data: token ids to evaluate on, (N,), e.g. train_data or val_data
+        batch_size: sequences per batch, B
+        block_size: tokens per sequence, T
+        iters: number of batches to average over
+    returns:
+        mean loss as a python float
+    """
     model.eval()  # turns dropout off
     losses = []
     for _ in range(iters):
