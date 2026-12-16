@@ -81,3 +81,14 @@ def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int =
 
     model.eval()  # turn off dropout after training is done
     return losses, average_losses
+
+
+@torch.no_grad()
+def estimate_loss(model: GPT2LMHeadModel, data: torch.Tensor, batch_size: int = 8, block_size: int = 256, iters: int = 20) -> float:
+    model.eval()  # turns dropout off
+    losses = []
+    for _ in range(iters):
+        x, y = get_batch(data, batch_size, block_size)
+        compute_loss(model, x, y).item()
+
+    return sum(losses) / len(losses)
