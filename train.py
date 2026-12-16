@@ -89,6 +89,6 @@ def estimate_loss(model: GPT2LMHeadModel, data: torch.Tensor, batch_size: int = 
     losses = []
     for _ in range(iters):
         x, y = get_batch(data, batch_size, block_size)
-        compute_loss(model, x, y).item()
-
+        losses.append(compute_loss(model, x, y).item())
+        
     return sum(losses) / len(losses)
