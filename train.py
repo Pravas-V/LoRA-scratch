@@ -40,7 +40,7 @@ def train_step(model : GPT2LMHeadModel, optimizer : torch.optim.Optimizer, x : t
     return loss.item()
 
 
-def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int = 8, block_size : int = 256, steps : int = 500, lr : float = 1e-3, log_every : int = 50) -> tuple[list[float], list[float]]:
+def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int = 8, block_size : int = 256, steps : int = 500, lr : float = 1e-3, log_every : int = 25) -> tuple[list[float], list[float]]:
     """fine-tune the model on random chunks of train_data.
 
     only params with requires_grad=True are updated (just A and B when lora
@@ -54,7 +54,8 @@ def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int =
         block_size: tokens per sequence, T (max 1024 for gpt-2)
         steps: number of optimizer updates
         lr: learning rate
-        log_every: print the averaged loss every this many steps
+        log_every: print the untrained loss first, then the loss averaged
+            over the last log_every steps, every log_every steps
     returns:
         losses: loss at every step (initial loss first), length steps + 1
         average_losses: initial loss, then the running average at each log
@@ -64,6 +65,7 @@ def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int =
     x, y = get_batch(train_data, batch_size, block_size)
     with torch.no_grad():
         initial_loss = compute_loss(model, x, y).item()
+    print(f'step {0:4d} | loss {initial_loss:.3f}  (untrained)')
     losses = [initial_loss]
     average_losses = [initial_loss]  # less noisy estimate of loss
     model.train()  # turns on droupout (use only wen training)
@@ -71,13 +73,11 @@ def train(model : GPT2LMHeadModel, train_data : torch.Tensor, batch_size : int =
         x, y = get_batch(train_data, batch_size, block_size)
         loss = train_step(model, optimizer, x, y)
         losses.append(loss)
-        if step % log_every == 0:
-            history = losses[-25:]
+        if (step + 1) % log_every == 0:
+            history = losses[-log_every:]
             l = sum(history) / len(history)
             average_losses.append(l)
-            print(f'loss averaged over last {len(history)} iterations at step {step} is {l}')
+            print(f'step {step + 1:4d} | avg loss {l:.3f}')
 
     model.eval()  # turn off dropout after training is done
     return losses, average_losses
-
-    
