@@ -1,7 +1,7 @@
 import torch
 import torch.nn.functional as F
 from transformers import GPT2LMHeadModel
-from collections.abc import Callable
+from data import get_batch
 
 def compute_loss(model : GPT2LMHeadModel, x : torch.Tensor, y : torch.Tensor) -> torch.Tensor:
     """average next-token cross entropy loss over every position.
